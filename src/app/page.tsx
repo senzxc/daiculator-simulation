@@ -4,7 +4,7 @@ import { cacheLife } from 'next/cache';
 
 async function getHomeData() {
   'use cache';
-  cacheLife('hours');
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
 
   const [
     regionsResult,
