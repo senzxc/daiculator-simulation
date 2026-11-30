@@ -135,7 +135,7 @@ export default function CreditSimulator({
     const adminFiducia = isCommercial
       ? settings['admin_fiducia_commercial'] || 1500000
       : settings['admin_fiducia_passenger'] || 1100000;
-    const polisFee = settings['polis_fee'] || 50000;
+    const polisFee = settings['polis_fee'] ?? 0;
     const acpRate =
       tenor === 1
         ? settings['acp_rate_1yr'] || 0.0069
