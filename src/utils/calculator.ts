@@ -6,9 +6,9 @@ interface CalcParams {
   dpMode: 'percent' | 'nominal';
   tenor: number; // 1 - 5 tahun
   paymentType: 'ADDM' | 'ADDB';
-  interestRate: number; // desimal, misal 0.0695
-  insuranceRate: number; // desimal, misal 0.08944
-  insurancePayment: 'cash' | 'credit'; // dibayar di awal atau masuk pokok hutang
+  interestRate: number; // desimal, misal 0.077
+  insuranceRate: number; // desimal, misal 0.0561
+  insurancePayment: 'cash' | 'credit';
   adminFiducia: number;
   polisFee: number;
   acpRate: number;
@@ -38,25 +38,27 @@ export function calculateCredit(params: CalcParams): SimulationResult {
       : dpInput;
   const dpPercent = otrPrice > 0 ? (dpAmount / otrPrice) * 100 : 0;
 
-  // 2. Pokok Hutang Murni
+  // 2. Pokok Hutang Murni & Asuransi
   const pokokHutangMurni = Math.max(0, otrPrice - dpAmount);
-
-  // 3. Premi Asuransi Kendaraan & ACP
   const insuranceAmount = Math.round(otrPrice * insuranceRate);
-  const acpAmount = includeAcp ? Math.round(pokokHutangMurni * acpRate) : 0;
-
-  // 4. Total Pokok Hutang (PH)
   const insuranceInCredit = insurancePayment === 'credit' ? insuranceAmount : 0;
-  const totalPokokHutang = pokokHutangMurni + insuranceInCredit + acpAmount;
 
-  // 5. Bunga & Angsuran per Bulan (Flat Rate)
-  const months = tenor * 12;
+  // 3. Hitung Baseline Non-ACP terlebih dahulu (sesuai rumus Excel ACC)
+  const phNonAcp = pokokHutangMurni + insuranceInCredit;
+  const bungaNonAcp = Math.round(phNonAcp * interestRate * tenor);
+  const totalHutangNonAcp = phNonAcp + bungaNonAcp;
+
+  // 4. Premi ACP dihitung dari Total Hutang Non-ACP (274.726.342 x 1.69% = 4.642.875)
+  const acpAmount = includeAcp ? Math.round(totalHutangNonAcp * acpRate) : 0;
+
+  // 5. Total Pokok Hutang, Bunga Akhir & Angsuran (Pembulatan ke ribuan terdekat)
+  const totalPokokHutang = phNonAcp + acpAmount;
   const totalBunga = Math.round(totalPokokHutang * interestRate * tenor);
   const totalHutang = totalPokokHutang + totalBunga;
-  const installment = months > 0 ? Math.ceil(totalHutang / months / 1000) * 1000 : 0;
+  const months = tenor * 12;
+  const installment = months > 0 ? Math.round(totalHutang / months / 1000) * 1000 : 0;
 
   // 6. Total DP (TDP) yang dibayar di awal
-  // Jika ADDM (Angsuran Dibayar Di Muka), angsuran ke-1 masuk ke TDP
   const firstInstallmentInDp = paymentType === 'ADDM' ? installment : 0;
   const insuranceInDp = insurancePayment === 'cash' ? insuranceAmount : 0;
 
