@@ -447,7 +447,7 @@ export default function CreditSimulator({
 
         {/* Rincian Perhitungan */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4 text-sm">
-          <h3 className="font-bold text-slate-800 flex items-center gap-2 border-b pb-2">
+          <h3 className="font-bold text-slate-800 flex items-center gap-2 border-b border-gray-300 pb-2">
             <Wallet className="w-4 h-4 text-blue-600" /> Rincian Total DP (TDP)
           </h3>
           <div className="space-y-2 text-slate-600">
@@ -477,13 +477,13 @@ export default function CreditSimulator({
                 <span>{formatRupiah(result.installment)}</span>
               </div>
             )}
-            <div className="flex justify-between pt-2 border-t font-bold text-slate-900">
+            <div className="flex justify-between pt-2 border-t border-gray-300 font-bold text-slate-900">
               <span>Total DP Dibayar</span>
               <span>{formatRupiah(result.totalDpBayar)}</span>
             </div>
           </div>
 
-          <h3 className="font-bold text-slate-800 flex items-center gap-2 border-b pb-2 pt-3">
+          <h3 className="font-bold text-slate-800 flex items-center gap-2 border-gray-300 border-b pb-2 pt-3">
             <ShieldCheck className="w-4 h-4 text-blue-600" /> Rincian Pokok Hutang
           </h3>
           <div className="space-y-2 text-slate-600">
@@ -507,7 +507,7 @@ export default function CreditSimulator({
                 <span className="font-medium text-slate-800">{formatRupiah(result.acpAmount)}</span>
               </div>
             )}
-            <div className="flex justify-between pt-2 border-t font-bold text-slate-900">
+            <div className="flex justify-between pt-2 border-t border-gray-300 font-bold text-slate-900">
               <span>Total Pokok Hutang (PH)</span>
               <span>{formatRupiah(result.totalPokokHutang)}</span>
             </div>
