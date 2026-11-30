@@ -42,12 +42,6 @@ export default function CreditSimulator({
   );
   const [vehicleId, setVehicleId] = useState<number>(availableKinds[0]?.id || 1);
 
-  useEffect(() => {
-    if (availableKinds.length > 0 && !availableKinds.some((k) => k.id === vehicleId)) {
-      setVehicleId(availableKinds[0].id);
-    }
-  }, [availableKinds, vehicleId]);
-
   const selectedVehicle = useMemo(
     () => vehicles.find((v) => v.id === vehicleId) || vehicles[0],
     [vehicles, vehicleId]
@@ -69,17 +63,35 @@ export default function CreditSimulator({
   // Parameter Kredit
   const [dpMode, setDpMode] = useState<'percent' | 'nominal'>('percent');
   const [dpInput, setDpInput] = useState<number>(25);
-  const [tenor, setTenor] = useState<number>(5);
+  const [tenor, setTenor] = useState<number>(
+    availableKinds[0]?.category === 'passenger' ? 5 : 4
+  );
   const [paymentType, setPaymentType] = useState<'ADDM' | 'ADDB'>('ADDM');
 
   // Paket & Tier Suku Bunga
   const isCommercial = selectedVehicle?.category !== 'passenger';
-  const [packageCode, setPackageCode] = useState<string>('REG 1');
+  const [packageCode, setPackageCode] = useState<string>('TANPA BENEFIT');
   const [tierCode, setTierCode] = useState<string>('CTR');
 
-  useEffect(() => {
-    setPackageCode(isCommercial ? 'COMM 1' : 'REG 1');
-  }, [isCommercial]);
+  const selectVehicle = (vehicle: Vehicle) => {
+    if (vehicle.category !== selectedVehicle?.category) {
+      setPackageCode('TANPA BENEFIT');
+      setTierCode('CTR');
+    }
+
+    setVehicleId(vehicle.id);
+    if (vehicle.category !== 'passenger') {
+      setTenor((currentTenor) => Math.min(currentTenor, 4));
+    }
+  };
+
+  const selectVehicleType = (typeName: string) => {
+    setSelectedType(typeName);
+    const firstVehicle = vehicles.find((vehicle) => vehicle.type_name === typeName);
+    if (firstVehicle) {
+      selectVehicle(firstVehicle);
+    }
+  };
 
   // Asuransi & ACP
   const availableCoverages = useMemo(() => {
@@ -109,7 +121,8 @@ export default function CreditSimulator({
   // Lookup Rate Bunga & Asuransi dari Database
   const dpPercentComputed =
     dpMode === 'percent' ? dpInput : customOtr > 0 ? (dpInput / customOtr) * 100 : 0;
-  const dpBracket = dpPercentComputed >= 30 ? 'gte_30' : 'lt_30';
+  const dpBracket =
+    dpPercentComputed >= 30 ? 'dp_30' : dpPercentComputed >= 25 ? 'dp_25' : 'dp_20';
 
   const activeInterestRate = useMemo(() => {
     const rateCat = isCommercial ? 'commercial' : 'passenger';
@@ -203,7 +216,7 @@ export default function CreditSimulator({
             </label>
             <select
               value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
+              onChange={(e) => selectVehicleType(e.target.value)}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-800 focus:ring-2 focus:ring-blue-500"
             >
               {uniqueTypes.map((t) => (
@@ -222,7 +235,12 @@ export default function CreditSimulator({
             </label>
             <select
               value={vehicleId}
-              onChange={(e) => setVehicleId(Number(e.target.value))}
+              onChange={(e) => {
+                const vehicle = vehicles.find((item) => item.id === Number(e.target.value));
+                if (vehicle) {
+                  selectVehicle(vehicle);
+                }
+              }}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-800 focus:ring-2 focus:ring-blue-500"
             >
               {availableKinds.map((k) => (
@@ -295,8 +313,8 @@ export default function CreditSimulator({
             <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">
               Tenor (Tahun)
             </label>
-            <div className="grid grid-cols-5 gap-2">
-              {[1, 2, 3, 4, 5].map((t) => (
+            <div className={`grid ${isCommercial ? 'grid-cols-4' : 'grid-cols-5'} gap-2`}>
+              {(isCommercial ? [1, 2, 3, 4] : [1, 2, 3, 4, 5]).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -339,18 +357,8 @@ export default function CreditSimulator({
               onChange={(e) => setPackageCode(e.target.value)}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-800"
             >
-              {isCommercial ? (
-                <>
-                  <option value="COMM 1">COMM 1</option>
-                  <option value="COMM 2">COMM 2</option>
-                </>
-              ) : (
-                <>
-                  <option value="REG 1">REG 1</option>
-                  <option value="REG 2">REG 2</option>
-                  <option value="LUX">LUX</option>
-                </>
-              )}
+              <option value="TANPA BENEFIT">TANPA BENEFIT</option>
+              <option value="DENGAN BENEFIT">DENGAN BENEFIT</option>
             </select>
           </div>
 
@@ -364,9 +372,6 @@ export default function CreditSimulator({
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-800"
             >
               <option value="CTR">CTR</option>
-              <option value="BM">BM</option>
-              <option value="RRSH">RRSH</option>
-              <option value="RSDH">RSDH</option>
             </select>
           </div>
         </div>
@@ -515,7 +520,10 @@ export default function CreditSimulator({
               <span className="flex items-center gap-1">
                 <Percent className="w-3 h-3" /> Total Bunga ({tenor} thn)
               </span>
-              <span>{formatRupiah(result.totalBunga)}</span>
+              <span>
+                {(result.interestRate * tenor * 100).toFixed(2)}% (
+                {formatRupiah(result.totalBunga)})
+              </span>
             </div>
           </div>
         </div>

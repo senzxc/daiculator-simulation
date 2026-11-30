@@ -26,7 +26,7 @@ export interface InterestRate {
   tier_code: string;
   payment_type: 'ADDM' | 'ADDB';
   tenor: number;
-  dp_bracket: 'lt_30' | 'gte_30';
+  dp_bracket: 'dp_20' | 'dp_25' | 'dp_30';
   rate: number;
 }
 
