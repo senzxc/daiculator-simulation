@@ -67,6 +67,11 @@ export default function CreditSimulator({
     availableKinds[0]?.category === 'passenger' ? 5 : 4
   );
   const [paymentType, setPaymentType] = useState<'ADDM' | 'ADDB'>('ADDM');
+  const [customInterestRate, setCustomInterestRate] = useState<{
+    key: string;
+    value: string;
+  } | null>(null);
+  const [rateSelectionVersion, setRateSelectionVersion] = useState<number>(0);
 
   // Paket & Tier Suku Bunga
   const isCommercial = selectedVehicle?.category !== 'passenger';
@@ -77,6 +82,7 @@ export default function CreditSimulator({
     if (vehicle.category !== selectedVehicle?.category) {
       setPackageCode('TANPA BENEFIT');
       setTierCode('CTR');
+      setRateSelectionVersion((version) => version + 1);
     }
 
     setVehicleId(vehicle.id);
@@ -138,6 +144,12 @@ export default function CreditSimulator({
     return found ? Number(found.rate) : 0.08;
   }, [interestRates, isCommercial, packageCode, tierCode, paymentType, tenor, dpBracket]);
 
+  const interestRateKey = `${rateSelectionVersion}:${isCommercial ? 'commercial' : 'passenger'}:${paymentType}:${packageCode}:${tierCode}:${tenor}:${dpBracket}:${activeInterestRate}`;
+  const interestRateInput =
+    customInterestRate?.key === interestRateKey
+      ? customInterestRate.value
+      : (activeInterestRate * 100).toFixed(2);
+
   const activeInsuranceRate = useMemo(() => {
     const found = availableCoverages.find((c) => c.coverage_type === coverageType);
     return found ? Number(found.rate) : 0;
@@ -153,6 +165,7 @@ export default function CreditSimulator({
       tenor === 1
         ? settings['acp_rate_1yr'] || 0.0069
         : settings['acp_rate_multi'] || 0.0169;
+    const parsedInterestRate = (parseFloat(interestRateInput) || 0) / 100;
 
     return calculateCredit({
       otrPrice: customOtr,
@@ -160,7 +173,7 @@ export default function CreditSimulator({
       dpMode,
       tenor,
       paymentType,
-      interestRate: activeInterestRate,
+      interestRate: parsedInterestRate,
       insuranceRate: activeInsuranceRate,
       insurancePayment,
       adminFiducia,
@@ -174,7 +187,7 @@ export default function CreditSimulator({
     dpMode,
     tenor,
     paymentType,
-    activeInterestRate,
+    interestRateInput,
     activeInsuranceRate,
     insurancePayment,
     includeAcp,
@@ -258,7 +271,12 @@ export default function CreditSimulator({
             <input
               type="number"
               value={customOtr}
-              onChange={(e) => setCustomOtr(Number(e.target.value))}
+              onChange={(e) => {
+                setCustomOtr(Number(e.target.value));
+                if (dpMode === 'nominal') {
+                  setRateSelectionVersion((version) => version + 1);
+                }
+              }}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -277,6 +295,7 @@ export default function CreditSimulator({
                   onClick={() => {
                     setDpMode('percent');
                     setDpInput(25);
+                    setRateSelectionVersion((version) => version + 1);
                   }}
                   className={`px-2 py-0.5 ${
                     dpMode === 'percent' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
@@ -289,6 +308,7 @@ export default function CreditSimulator({
                   onClick={() => {
                     setDpMode('nominal');
                     setDpInput(Math.round(customOtr * 0.25));
+                    setRateSelectionVersion((version) => version + 1);
                   }}
                   className={`px-2 py-0.5 ${
                     dpMode === 'nominal' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
@@ -301,7 +321,10 @@ export default function CreditSimulator({
             <input
               type="number"
               value={dpInput}
-              onChange={(e) => setDpInput(Number(e.target.value))}
+              onChange={(e) => {
+                setDpInput(Number(e.target.value));
+                setRateSelectionVersion((version) => version + 1);
+              }}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono text-slate-800 focus:ring-2 focus:ring-blue-500"
             />
             <p className="text-xs text-slate-500 mt-1">
@@ -318,7 +341,12 @@ export default function CreditSimulator({
                 <button
                   key={t}
                   type="button"
-                  onClick={() => setTenor(t)}
+                  onClick={() => {
+                    if (tenor !== t) {
+                      setTenor(t);
+                      setRateSelectionVersion((version) => version + 1);
+                    }
+                  }}
                   className={`py-2 rounded-lg text-sm font-semibold border transition ${
                     tenor === t
                       ? 'bg-blue-600 text-white border-blue-600'
@@ -333,14 +361,17 @@ export default function CreditSimulator({
         </div>
 
         {/* Skema Bunga & Tipe Angsuran */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-2 border-t">
           <div>
             <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">
               Tipe Angsuran
             </label>
             <select
               value={paymentType}
-              onChange={(e) => setPaymentType(e.target.value as 'ADDM' | 'ADDB')}
+              onChange={(e) => {
+                setPaymentType(e.target.value as 'ADDM' | 'ADDB');
+                setRateSelectionVersion((version) => version + 1);
+              }}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-800"
             >
               <option value="ADDM">ADDM (Di Muka)</option>
@@ -354,7 +385,10 @@ export default function CreditSimulator({
             </label>
             <select
               value={packageCode}
-              onChange={(e) => setPackageCode(e.target.value)}
+              onChange={(e) => {
+                setPackageCode(e.target.value);
+                setRateSelectionVersion((version) => version + 1);
+              }}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-800"
             >
               <option value="TANPA BENEFIT">TANPA BENEFIT</option>
@@ -368,11 +402,36 @@ export default function CreditSimulator({
             </label>
             <select
               value={tierCode}
-              onChange={(e) => setTierCode(e.target.value)}
+              onChange={(e) => {
+                setTierCode(e.target.value);
+                setRateSelectionVersion((version) => version + 1);
+              }}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white text-slate-800"
             >
               <option value="CTR">CTR</option>
             </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+              Suku Bunga Flat (% / Thn)
+            </label>
+            <div className="relative">
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={interestRateInput}
+                onChange={(e) =>
+                  setCustomInterestRate({ key: interestRateKey, value: e.target.value })
+                }
+                placeholder="Contoh: 7.70"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10"
+              />
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
+                %
+              </span>
+            </div>
           </div>
         </div>
 
