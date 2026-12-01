@@ -361,7 +361,7 @@ export default function CreditSimulator({
         </div>
 
         {/* Skema Bunga & Tipe Angsuran */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-2 border-t">
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 pt-2 border-t">
           <div>
             <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">
               Tipe Angsuran
@@ -413,7 +413,7 @@ export default function CreditSimulator({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">
               Suku Bunga Flat (% / Thn)
             </label>
             <div className="relative">
